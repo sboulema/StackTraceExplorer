@@ -1,0 +1,14 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="StackTraceExplorer.Shared/StackTraceExplorer.Shared.shproj" />
+  <Project Path="StackTraceExplorer.Tests/StackTraceExplorer.Tests.csproj" Id="865d31df-a8cc-4c50-9eb5-aa04e555360b" />
+  <Project Path="StackTraceExplorer.VS2019/StackTraceExplorer.VS2019.csproj" Id="393ff8fd-00c8-471c-8c5a-ea97b229886a">
+    <Platform Solution="*|x86" Project="x86" />
+  </Project>
+  <Project Path="StackTraceExplorer.VS2022/StackTraceExplorer.VS2022.csproj" Id="3ea63efb-6a5b-4cda-9f53-14d94c0db12b">
+    <Platform Solution="*|x86" Project="x86" />
+  </Project>
+</Solution>

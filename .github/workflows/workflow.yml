@@ -5,10 +5,13 @@ on:
     branches:
       - main
       - 'feature/**'
+  pull_request:
+
+permissions:
+  contents: read
 
 env:
   version: '4.0.${{ github.run_number }}'
-  repoUrl: ${{ github.server_url }}/${{ github.repository }}
 
 jobs:
   build:
@@ -16,7 +19,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Update Assembly Version
         uses: dannevesdantas/set-version-assemblyinfo@v.1.0.0
@@ -36,23 +39,23 @@ jobs:
           vsix-manifest-file: 'StackTraceExplorer.VS2022\source.extension.vsixmanifest'
 
       - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@v3
 
       - name: NuGet restore
-        run: nuget restore StackTraceExplorer.sln -ConfigFile nuget.config
+        run: nuget restore StackTraceExplorer.slnx -ConfigFile nuget.config
 
       - name: Build VSIX
-        run: msbuild StackTraceExplorer.sln /t:Rebuild /p:Configuration=Release
+        run: msbuild StackTraceExplorer.slnx /t:Rebuild /p:Configuration=Release
         env:
           DeployExtension: False
 
       - name: Publish Build Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: StackTraceExplorer
           path: |
             **\*.vsix
-            publish-manifest.*.json
+            publish-manifest.json
             readme.md
 
   release:
@@ -61,9 +64,12 @@ jobs:
     needs: build
     runs-on: windows-latest
     environment: Release
+    permissions:
+      contents: write   # tag + GitHub release
+      id-token: write   # OIDC trusted publishing to the Marketplace
     steps:
       - name: Download artifact
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           merge-multiple: true
 
@@ -84,23 +90,20 @@ jobs:
           skipIfReleaseExists: true
 
       - name: Publish to Marketplace - VS2019
-        uses: cezarypiatek/VsixPublisherAction@1.1
+        uses: madskristensen/publish-marketplace@v2
         with:
           extension-file: ${{ github.workspace }}/StackTraceExplorer.VS2019/bin/release/StackTraceExplorer.VS2019.vsix
-          publish-manifest-file: publish-manifest.VS2019.json
-          personal-access-code: ${{ secrets.VS_PUBLISHER_ACCESS_TOKEN }}
+          publish-manifest-file: publish-manifest.json
+          oidc: true
 
       - name: Publish to Marketplace - VS2022
-        uses: cezarypiatek/VsixPublisherAction@1.1
+        uses: madskristensen/publish-marketplace@v2
         with:
           extension-file: ${{ github.workspace }}/StackTraceExplorer.VS2022/bin/release/StackTraceExplorer.VS2022.vsix
-          publish-manifest-file: publish-manifest.VS2022.json
-          personal-access-code: ${{ secrets.VS_PUBLISHER_ACCESS_TOKEN }}
+          publish-manifest-file: publish-manifest.json
+          oidc: true
 
-      - name: Publish to Open VSIX Gallery - VS2019
-        run: |
-          curl -L 'https://www.vsixgallery.com/api/upload?repo=${{ env.repoUrl }}&issuetracker=${{ env.repoUrl }}/issues' -F 'file=@"${{ github.workspace }}/StackTraceExplorer.VS2019/bin/release/StackTraceExplorer.VS2019.vsix"'
-
-      - name: Publish to Open VSIX Gallery - VS2022
-        run: |
-          curl -L 'https://www.vsixgallery.com/api/upload?repo=${{ env.repoUrl }}&issuetracker=${{ env.repoUrl }}/issues' -F 'file=@"${{ github.workspace }}/StackTraceExplorer.VS2022/bin/release/StackTraceExplorer.VS2022.vsix"'
+      - name: Publish to Open VSIX Gallery
+        uses: madskristensen/publish-vsixgallery@v1
+        with:
+          vsix-file: ${{ github.workspace }}/StackTraceExplorer.VS2022/bin/release/StackTraceExplorer.VS2022.vsix
